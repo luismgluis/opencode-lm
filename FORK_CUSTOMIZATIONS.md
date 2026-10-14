@@ -1,10 +1,77 @@
 # opencode-lm Fork — Customizations & Merge Guide
 
-Este documento detalla todas las modificaciones y features implementadas en **opencode-lm** (fork de `anomalyco/opencode`) que **no existen en el upstream estándar**. Sirve como checklist para no perder funcionalidad al mergear desde `anomalyco/dev`.
+Fork de `anomalyco/opencode` en `/opt/dev/opencode-lm`. **Desde oct-2026 el upstream reestructuró
+todo el monorepo** (`packages/opencode` → `packages/cli` + `packages/server`; `packages/app/src`
+partido en `composer/ home/ session/ settings/ shell/ runtime/`). Las secciones 2, 4, 6, 8 y 11 de
+abajo describen la estructura **pre-oct-2026** y quedan sólo como histórico.
+
+Guía viva del estado actual:
+`~/.hermes/skills/software-development/opencode-lm-dev/references/upstream-restructure-oct2026.md`
 
 ---
 
-## 1. Sistema de Autenticación Nativo (JWT + SQLite)
+## 1. Autenticación: la de upstream (ya NO tenemos login propio)
+
+Oct-2026 se eliminó la capa custom (Hono + JWT + usuarios/roles + panel admin) porque upstream ya
+resuelve el caso: contraseña del servidor + cookie de sesión firmada + pantalla de entrada de la app
++ links de emparejamiento.
+
+| Mecanismo | Detalle |
+|-----------|---------|
+| Contraseña | `Environment=OPENCODE_PASSWORD=...` en `/etc/systemd/system/opencode-web.service` |
+| Clientes API | `Authorization: Basic base64("opencode:<password>")` |
+| Navegador | `GET /auth/connect/<code>` → `302 /` + cookie `opencode_session_4096` (30 días) |
+| Link de emparejamiento | `POST /api/pair` (autenticado) → `{code}`, un solo uso, vence en 5 min |
+| Código | `packages/server/src/auth.ts`, `packages/server/src/middleware/authorization.ts` |
+
+Sin `OPENCODE_PASSWORD` el servidor genera una contraseña aleatoria en cada arranque (la imprime en
+el journal). Se perdió a propósito: cuentas por persona, roles, `/auth/admin`, el KV `user_data`
+(sync de proyectos) y la alerta de Slack en login fallido. Las tablas `user` / `auth_session` /
+`user_data` siguen en la DB, ya sin uso.
+
+Mint de un link nuevo:
+
+```bash
+PW=$(grep -oP '^Environment=OPENCODE_PASSWORD=\K.*' /etc/systemd/system/opencode-web.service)
+CODE=$(curl -s -u "opencode:$PW" -X POST http://localhost:4096/api/pair -H 'Content-Type: application/json' -d '{}' \
+  | python3 -c "import sys,json;print(json.load(sys.stdin)['code'])")
+echo "https://privateagent.auby.io/auth/connect/$CODE"
+```
+
+## 2. Parches que SÍ seguimos manteniendo
+
+| Parche | Archivo | Por qué |
+|--------|---------|---------|
+| DB con nombre por canal | `packages/cli/src/database-path.ts` | Upstream mapea `dev` → `opencode.db`; el fork vive en `opencode-dev.db` (2.9 GB con todas las sesiones) |
+| Kill switch del service worker | `packages/cli/src/services/web-ui.ts` (`/sw.js`) + `packages/app/src/entry.tsx` (sin registro) | El precache de Workbox sirvió un bundle pre-upgrade y rompió la app ("UnsupportedContentType", prompts fallidos) |
+| Quick Reply Dock | `packages/app/src/composer/session-quick-reply-dock.tsx` + inserción en `session/composer/session-composer-region.tsx` | Feature propia: badges sobre el composer, persistidos en localStorage (`opencode.quick-replies`), envío vía DOM para sobrevivir refactors |
+
+## 3. Build, deploy y verificación (oct-2026)
+
+```bash
+# bun >= 1.4.2 (el del sistema es 1.3.14; usamos copia privada en /opt/bun142)
+OPENCODE_CHANNEL=dev /opt/bun142/bin/bun run packages/cli/script/build.ts --single --skip-install
+# salida: packages/cli/dist/cli-linux-x64/bin/opencode
+
+systemctl stop opencode-web.service
+cp /usr/local/bin/opencode-lm /usr/local/bin/opencode-lm.pre-$(date +%Y%m%d-%H%M%S)   # rollback
+cp packages/cli/dist/cli-linux-x64/bin/opencode /usr/local/bin/opencode-lm.new
+mv /usr/local/bin/opencode-lm.new /usr/local/bin/opencode-lm
+systemctl start opencode-web.service
+
+PW=$(grep -oP '^Environment=OPENCODE_PASSWORD=\K.*' /etc/systemd/system/opencode-web.service)
+curl -s -o /dev/null -w 'shell %{http_code}\n' http://localhost:4096/                        # 200
+curl -s -o /dev/null -w 'anon %{http_code}\n'  http://localhost:4096/api/session             # 401
+curl -s -o /dev/null -w 'basic %{http_code}\n' -u "opencode:$PW" http://localhost:4096/api/session  # 200
+```
+
+`OPENCODE_CHANNEL=dev` es obligatorio (el canal sale de la rama git y elige la DB). `ExecStart` usa
+`serve` (el comando `web` ya no existe) sin `--print-logs`. Antes del primer arranque de un binario
+nuevo: backup de `opencode-dev.db{,-wal,-shm}`.
+
+---
+
+## 4. [HISTÓRICO pre-oct-2026] Sistema de Autenticación Nativo (JWT + SQLite)
 
 **Feature:** Login/registro con JWT, sesiones persistentes via cookie, panel admin, roles (admin/member).
 
