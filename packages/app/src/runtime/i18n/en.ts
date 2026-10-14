@@ -634,7 +634,6 @@ export const dict = {
 
   "sidebar.settings": "Settings",
   "sidebar.help": "Help",
-  "sidebar.signOut": "Sign out",
   "sidebar.project.recentSessions": "Recent sessions",
   "sidebar.project.clearNotifications": "Clear notifications",
 
