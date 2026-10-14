@@ -21,7 +21,7 @@ export function authFromToken(token: string | null) {
 
 // Fork (opencode-lm): the native multi-user login keeps a JWT in localStorage, so every
 // API call is wrapped to carry it (the server also accepts the opencode_session cookie).
-function forkFetch(input: { fetch?: typeof globalThis.fetch }) {
+export function forkFetch(input: { fetch?: typeof globalThis.fetch }) {
   const base = input.fetch ?? globalThis.fetch
   return (request: Request) => {
     const token = typeof localStorage === "undefined" ? null : localStorage.getItem("opencode_token")

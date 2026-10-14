@@ -20,6 +20,8 @@ export const handler = Effect.fn("cli.web-ui.handler")(function* (options?: {
       // Fork (opencode-lm): the Hono multi-user auth app owns /auth/* and /api/users/*,
       // and an unauthenticated visitor on the root goes to the custom login page.
       if (UserAuth.isAuthPath(url.pathname)) return yield* UserAuth.authRequest(request)
+      // Fork (opencode-lm): browsers that still hold the old precache fetch this and drop it.
+      if (request.method === "GET" && url.pathname === "/sw.js") return killSwitch()
       if (request.method === "GET" && url.pathname === "/" && !UserAuth.hasValidJwt(request))
         return HttpServerResponse.redirect("/auth/login")
       // Serve the web shell before API authentication so a signed-out browser gets the app's sign-in screen.
@@ -95,6 +97,28 @@ function cspForHtml(body: string) {
     /<script\b(?![^>]*\bsrc\s*=)[^>]*\bid=(["'])oc-theme-preload-script\1[^>]*>([\s\S]*?)<\/script>/i,
   )
   return csp(match ? createHash("sha256").update(match[2]).digest("base64") : "")
+}
+
+// Fork (opencode-lm): replaces upstream's Workbox worker. Its precache kept serving a stale app
+// bundle against the upgraded server, so this version clears every cache, unregisters itself and
+// leaves the deployment on plain network fetches.
+const KILL_SWITCH = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) await caches.delete(key);
+      await self.registration.unregister();
+    })(),
+  );
+});
+`
+
+function killSwitch() {
+  return HttpServerResponse.raw(KILL_SWITCH, {
+    status: 200,
+    contentType: "application/javascript",
+    headers: { "cache-control": "no-store" },
+  })
 }
 
 export * as WebUi from "./web-ui"

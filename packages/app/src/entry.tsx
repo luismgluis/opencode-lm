@@ -51,9 +51,9 @@ const clearAuthToken = () => {
 
 const web = createWebPlatform(pkg.version)
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js"), { once: true })
-}
+// Fork (opencode-lm): no service worker. Upstream's precache kept serving a stale app bundle
+// against the upgraded server (stale API paths → "UnsupportedContentType" / failed prompts).
+// /sw.js is served by the backend as a self-destructing worker that clears the old caches.
 
 if (import.meta.env.VITE_SENTRY_DSN) {
   init({
