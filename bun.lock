@@ -700,6 +700,7 @@
         "@opencode/simulation": "workspace:*",
         "@opencode/util": "workspace:*",
         "effect": "catalog:",
+        "hono": "catalog:",
       },
       "devDependencies": {
         "@opencode-ai/pty": "0.2.0",

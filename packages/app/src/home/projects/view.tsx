@@ -336,6 +336,18 @@ export function HomeUtilityNav(props: {
         <Icon name="help" size="small" />
         <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.help")}</span>
       </HomeProjectNavButton>
+      <HomeProjectNavButton
+        type="button"
+        class="text-v2-text-text-faint [&>[data-slot=icon-svg]]:text-v2-icon-icon-muted"
+        onClick={() => {
+          localStorage.removeItem("opencode_token")
+          localStorage.removeItem("opencode_user")
+          window.location.href = "/auth/logout"
+        }}
+      >
+        <Icon name="arrow-left" size="small" />
+        <span class={HOME_PROJECT_NAV_LABEL}>{props.language.t("sidebar.signOut")}</span>
+      </HomeProjectNavButton>
     </div>
   )
 }

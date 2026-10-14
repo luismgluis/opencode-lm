@@ -1,4 +1,5 @@
 import { FSUtil } from "@opencode/util/fs-util"
+import { UserAuth } from "@opencode/server/user-auth/bridge"
 import { Effect, FileSystem } from "effect"
 import { HttpServerError, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { createHash } from "node:crypto"
@@ -16,6 +17,11 @@ export const handler = Effect.fn("cli.web-ui.handler")(function* (options?: {
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest
       const url = new URL(request.url, "http://localhost")
+      // Fork (opencode-lm): the Hono multi-user auth app owns /auth/* and /api/users/*,
+      // and an unauthenticated visitor on the root goes to the custom login page.
+      if (UserAuth.isAuthPath(url.pathname)) return yield* UserAuth.authRequest(request)
+      if (request.method === "GET" && url.pathname === "/" && !UserAuth.hasValidJwt(request))
+        return HttpServerResponse.redirect("/auth/login")
       // Serve the web shell before API authentication so a signed-out browser gets the app's sign-in screen.
       if (
         url.pathname === "/api" ||

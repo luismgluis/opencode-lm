@@ -1,5 +1,6 @@
 import { Show, type JSX } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
+import { SessionQuickReplyDock } from "@/composer/session-quick-reply-dock"
 import { SessionPermissionDock } from "@/session/requests/session-permission-dock"
 import { SessionQuestionDock } from "@/session/requests/session-question-dock"
 import { SessionWebSearchDock } from "@/session/requests/session-websearch-dock"
@@ -61,6 +62,20 @@ export function SessionComposerRegion(props: {
         </Show>
 
         <Show when={controller.showComposer()}>
+          <SessionQuickReplyDock
+            onSend={(message) => {
+              requestAnimationFrame(() => {
+                const editor = document.querySelector('[contenteditable="true"]') as HTMLElement | null
+                if (!editor) return
+                editor.focus()
+                editor.textContent = message
+                editor.dispatchEvent(new InputEvent("input", { bubbles: true }))
+                const form = editor.closest("form")
+                if (form) form.requestSubmit()
+                else editor.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true, bubbles: true }))
+              })
+            }}
+          />
           <div
             classList={{
               "relative z-[70]": true,

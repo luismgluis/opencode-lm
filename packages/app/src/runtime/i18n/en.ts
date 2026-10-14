@@ -634,6 +634,7 @@ export const dict = {
 
   "sidebar.settings": "Settings",
   "sidebar.help": "Help",
+  "sidebar.signOut": "Sign out",
   "sidebar.project.recentSessions": "Recent sessions",
   "sidebar.project.clearNotifications": "Clear notifications",
 
@@ -1029,6 +1030,15 @@ export const dict = {
   "workspace.delete.confirm": "Delete “{{name}}”?",
   "workspace.delete.location": "Location",
   "workspace.delete.button": "Delete worktree",
+  "quickReply.add": "Add quick reply",
+  "quickReply.edit": "Edit quick reply",
+  "quickReply.delete": "Delete quick reply",
+  "quickReply.addTitle": "Add quick reply",
+  "quickReply.editTitle": "Edit quick reply",
+  "quickReply.label": "Label",
+  "quickReply.labelPlaceholder": "e.g. Fix this bug",
+  "quickReply.message": "Message",
+  "quickReply.messagePlaceholder": "e.g. Find the bug in this file and fix it",
 }
 
 export default dict

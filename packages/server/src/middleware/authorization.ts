@@ -1,4 +1,5 @@
 import { ServerAuth } from "../auth"
+import { Jwt } from "../user-auth/jwt"
 import { UnauthorizedError } from "@opencode/protocol/errors"
 import { Authorization } from "@opencode/protocol/middleware/authorization"
 export { Authorization } from "@opencode/protocol/middleware/authorization"
@@ -57,8 +58,20 @@ export function unauthorizedResponse(request: HttpServerRequest.HttpServerReques
 
 export function authorizedRequest(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
   return credentialFromRequest(request).pipe(
-    Effect.map((credential) => ServerAuth.authorized(credential, config) || authorizedSessionCookie(request, config)),
+    Effect.map(
+      (credential) =>
+        ServerAuth.authorized(credential, config) ||
+        authorizedSessionCookie(request, config) ||
+        authorizedForkJwt(request),
+    ),
   )
+}
+
+// Fork (opencode-lm): the multi-user login issues HS256 JWTs, carried either as
+// `Authorization: Bearer <jwt>` or in the opencode_session cookie.
+function authorizedForkJwt(request: HttpServerRequest.HttpServerRequest) {
+  const token = Jwt.extractJWT(request.headers)
+  return token !== null && Jwt.verifyToken(token) !== null
 }
 
 function authorizedSessionCookie(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
