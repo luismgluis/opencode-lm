@@ -1,4 +1,5 @@
 import { ServerAuth } from "../auth"
+import { getSessionByToken } from "../user-auth/session"
 import { UnauthorizedError } from "@opencode/protocol/errors"
 import { Authorization } from "@opencode/protocol/middleware/authorization"
 export { Authorization } from "@opencode/protocol/middleware/authorization"
@@ -67,6 +68,9 @@ function authorizedSessionCookie(request: HttpServerRequest.HttpServerRequest, c
   // Same-site pages on other ports still send this cookie, so only same-origin requests may use it.
   const origin = request.headers.origin
   if (origin !== undefined && URL.parse(origin)?.host !== request.headers.host) return false
+  // Fork (opencode-lm): upstream sessions are stateless, so the fork's login store decides whether
+  // this session is still live. Without this, "sign out" (and per-user revocation) would be cosmetic.
+  if (getSessionByToken(token) === null) return false
   return ServerAuth.verifySession(token, config)
 }
 
