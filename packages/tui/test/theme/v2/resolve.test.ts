@@ -273,6 +273,15 @@ test("resolves matched action variants and states", () => {
   expect(theme.background.formfield.hovered).toBeInstanceOf(RGBA)
 })
 
+test("defaults faint text to muted unless a theme sets it", () => {
+  const fallback = resolveTheme(light)
+  const explicit = resolveTheme({ ...light, text: { ...light.text, faint: "#123456" } })
+
+  expect(fallback.text.faint).toBe(fallback.text.muted)
+  expect(fallback.surface("dialog").text.faint).toBe(fallback.surface("dialog").text.muted)
+  expect(explicit.text.faint.toInts()).toEqual([18, 52, 86, 255])
+})
+
 test("resolves dialog surfaces from direct colors", () => {
   const theme = resolveSource(
     {
@@ -326,6 +335,23 @@ test("surface overrides rewire references and reset action states from their bas
   expect(raised.text.base.toInts()).toEqual([51, 51, 51, 255])
   expect(raised.text.action.primary.pressed.toInts()).toEqual([68, 68, 68, 255])
   expect(raised.text.action.primary.focused.toInts()).toEqual([85, 85, 85, 255])
+})
+
+test("dialog footer overrides layer on the dialog surface", () => {
+  const theme = resolveTheme(
+    override(light, {
+      "@dialog": {
+        text: { base: "#333333" },
+        "@footer": { text: { muted: "#666666" } },
+      },
+    }),
+  )
+  const footer = theme.surface("dialog.footer")
+  expect(footer.text.muted.toInts()).toEqual([102, 102, 102, 255])
+  expect(footer.text.base.toInts()).toEqual([51, 51, 51, 255])
+  expect(theme.surface("dialog").text.muted.toInts()).not.toEqual([102, 102, 102, 255])
+  const plain = resolveTheme(light)
+  expect(plain.surface("dialog.footer")).toBe(plain.surface("dialog"))
 })
 
 test("rejects missing and circular references", () => {
