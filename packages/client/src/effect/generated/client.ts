@@ -124,6 +124,8 @@ import type {
   ExperimentalVoiceModelsOutput,
   ExperimentalVoiceSessionInput,
   ExperimentalVoiceSessionOutput,
+  ExperimentalServerSpeechTranscribeInput,
+  ExperimentalServerSpeechTranscribeOutput,
   ProviderListInput,
   ProviderListOutput,
   ProviderGetInput,
@@ -986,6 +988,23 @@ const EndpointExperimentalVoiceSession = (raw: RawClient["server.voice"]) => (in
 const adaptGroupExperimentalVoice = (raw: RawClient["server.voice"]) => ({
   models: EndpointExperimentalVoiceModels(raw),
   session: EndpointExperimentalVoiceSession(raw),
+})
+
+type ExperimentalServerSpeechTranscribeRequest = Parameters<RawClient["server.speech"]["speech.transcribe"]>[0]
+const EndpointExperimentalServerSpeechTranscribe =
+  (raw: RawClient["server.speech"]) => (input: ExperimentalServerSpeechTranscribeInput) =>
+    preserveEffect<ExperimentalServerSpeechTranscribeOutput>()(
+      raw["speech.transcribe"]({
+        query: { language: input["language"] },
+        payload: input["payload"],
+      } as ExperimentalServerSpeechTranscribeRequest).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const adaptGroupExperimentalServerSpeech = (raw: RawClient["server.speech"]) => ({
+  transcribe: EndpointExperimentalServerSpeechTranscribe(raw),
 })
 
 const EndpointProviderList = (raw: RawClient["server.provider"]) => (input?: ProviderListInput) =>
@@ -1955,6 +1974,7 @@ const adaptClient = (raw: RawClient) => {
       session: adaptGroupExperimentalSession(raw["server.session"]),
       generate: adaptGroupExperimentalGenerate(raw["server.generate"]),
       voice: adaptGroupExperimentalVoice(raw["server.voice"]),
+      "server.speech": adaptGroupExperimentalServerSpeech(raw["server.speech"]),
       integration: adaptGroupExperimentalIntegration(raw["server.integration"]),
       mcp: adaptGroupExperimentalMcp(raw["server.mcp"]),
       file: adaptGroupExperimentalFile(raw["server.fs"]),
@@ -2029,6 +2049,11 @@ const adaptClient = (raw: RawClient) => {
       models: client.experimental.voice.models,
       /** @deprecated Use `client.experimental.voice.session`. Removed in the next minor. */
       session: client.experimental.voice.session,
+    },
+    /** @deprecated Use `client.experimental.server.speech`. Removed in the next minor. */
+    "server.speech": {
+      /** @deprecated Use `client.experimental.server.speech.transcribe`. Removed in the next minor. */
+      transcribe: client.experimental["server.speech"].transcribe,
     },
     integration: {
       ...client.integration,

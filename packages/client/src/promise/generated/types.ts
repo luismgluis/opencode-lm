@@ -216,6 +216,8 @@ export type VoiceWebRTCTransport = { type: "webrtc"; sdp: string }
 
 export type VoiceWebSocketTransport = { type: "websocket"; url: string; token: string; expiresAt: number }
 
+export type SpeechTranscribeResponse = { data: { text: string } }
+
 export type IntegrationID = string
 
 export type IntegrationMethodID = string
@@ -3933,6 +3935,13 @@ export type ExperimentalVoiceSessionInput = {
 
 export type ExperimentalVoiceSessionOutput = VoiceSessionResponse["data"]
 
+export type ExperimentalServerSpeechTranscribeInput = {
+  readonly language?: string | undefined
+  readonly payload: globalThis.Uint8Array
+}
+
+export type ExperimentalServerSpeechTranscribeOutput = SpeechTranscribeResponse["data"]
+
 export type ProviderListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type ProviderListOutput = { location: LocationPublicRef; data: Array<ProviderInfo> }
@@ -4876,6 +4885,12 @@ export type VoiceSessionInput = ExperimentalVoiceSessionInput
 
 /** @deprecated Use `ExperimentalVoiceSessionOutput`. Removed in the next minor. */
 export type VoiceSessionOutput = ExperimentalVoiceSessionOutput
+
+/** @deprecated Use `ExperimentalServerSpeechTranscribeInput`. Removed in the next minor. */
+export type ServerSpeechTranscribeInput = ExperimentalServerSpeechTranscribeInput
+
+/** @deprecated Use `ExperimentalServerSpeechTranscribeOutput`. Removed in the next minor. */
+export type ServerSpeechTranscribeOutput = ExperimentalServerSpeechTranscribeOutput
 
 /** @deprecated Use `ExperimentalIntegrationWellknownAddInput`. Removed in the next minor. */
 export type IntegrationWellknownAddInput = ExperimentalIntegrationWellknownAddInput

@@ -118,6 +118,8 @@ import type {
   ExperimentalVoiceModelsOutput,
   ExperimentalVoiceSessionInput,
   ExperimentalVoiceSessionOutput,
+  ExperimentalServerSpeechTranscribeInput,
+  ExperimentalServerSpeechTranscribeOutput,
   ProviderListInput,
   ProviderListOutput,
   ProviderGetInput,
@@ -1237,6 +1239,22 @@ export function make(options: ClientOptions) {
               successStatus: 200,
               declaredStatuses: [400, 401, 404, 503],
               empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+      },
+      "server.speech": {
+        transcribe: (input: ExperimentalServerSpeechTranscribeInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalServerSpeechTranscribeOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/speech/transcribe`,
+              query: { language: input["language"] },
+              body: input["payload"],
+              successStatus: 200,
+              declaredStatuses: [400, 401, 503],
+              empty: false,
+              binaryBody: true,
             },
             requestOptions,
           ).then((value) => value.data),
@@ -2712,6 +2730,11 @@ export function make(options: ClientOptions) {
       models: client.experimental.voice.models,
       /** @deprecated Use `client.experimental.voice.session`. Removed in the next minor. */
       session: client.experimental.voice.session,
+    },
+    /** @deprecated Use `client.experimental.server.speech`. Removed in the next minor. */
+    "server.speech": {
+      /** @deprecated Use `client.experimental.server.speech.transcribe`. Removed in the next minor. */
+      transcribe: client.experimental["server.speech"].transcribe,
     },
     integration: {
       ...client.integration,

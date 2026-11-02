@@ -1547,6 +1547,19 @@ export interface ExperimentalVoiceApi<E = never> {
   readonly session: ExperimentalVoiceSessionOperation<E>
 }
 
+export type ExperimentalServerSpeechTranscribeInput = {
+  readonly language?: string | undefined
+  readonly payload: globalThis.Uint8Array
+}
+export type ExperimentalServerSpeechTranscribeOutput = { readonly text: string }
+export type ExperimentalServerSpeechTranscribeOperation<E = never> = (
+  input: ExperimentalServerSpeechTranscribeInput,
+) => Effect.Effect<ExperimentalServerSpeechTranscribeOutput, E>
+
+export interface ExperimentalServerSpeechApi<E = never> {
+  readonly transcribe: ExperimentalServerSpeechTranscribeOperation<E>
+}
+
 export type ProviderListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ProviderListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Provider.Info> }
 export type ProviderListOperation<E = never> = (input?: ProviderListInput) => Effect.Effect<ProviderListOutput, E>
@@ -2905,6 +2918,15 @@ export type VoiceSessionOutput = ExperimentalVoiceSessionOutput
 /** @deprecated Use `ExperimentalVoiceSessionOperation`. Removed in the next minor. */
 export type VoiceSessionOperation<E = never> = ExperimentalVoiceSessionOperation<E>
 
+/** @deprecated Use `ExperimentalServerSpeechTranscribeInput`. Removed in the next minor. */
+export type ServerSpeechTranscribeInput = ExperimentalServerSpeechTranscribeInput
+
+/** @deprecated Use `ExperimentalServerSpeechTranscribeOutput`. Removed in the next minor. */
+export type ServerSpeechTranscribeOutput = ExperimentalServerSpeechTranscribeOutput
+
+/** @deprecated Use `ExperimentalServerSpeechTranscribeOperation`. Removed in the next minor. */
+export type ServerSpeechTranscribeOperation<E = never> = ExperimentalServerSpeechTranscribeOperation<E>
+
 /** @deprecated Use `ExperimentalIntegrationWellknownAddInput`. Removed in the next minor. */
 export type IntegrationWellknownAddInput = ExperimentalIntegrationWellknownAddInput
 
@@ -3007,6 +3029,9 @@ export type GenerateApi<E = never> = ExperimentalGenerateApi<E>
 /** @deprecated Use `ExperimentalVoiceApi`. Removed in the next minor. */
 export type VoiceApi<E = never> = ExperimentalVoiceApi<E>
 
+/** @deprecated Use `ExperimentalServerSpeechApi`. Removed in the next minor. */
+export type ServerSpeechApi<E = never> = ExperimentalServerSpeechApi<E>
+
 /** @deprecated Use `ExperimentalMigrationApi`. Removed in the next minor. */
 export type MigrationApi<E = never> = ExperimentalMigrationApi<E>
 
@@ -3023,6 +3048,7 @@ export interface AppApi<E = never> {
     readonly session: ExperimentalSessionApi<E>
     readonly generate: ExperimentalGenerateApi<E>
     readonly voice: ExperimentalVoiceApi<E>
+    readonly "server.speech": ExperimentalServerSpeechApi<E>
     readonly integration: ExperimentalIntegrationApi<E>
     readonly mcp: ExperimentalMcpApi<E>
     readonly file: ExperimentalFileApi<E>
@@ -3072,6 +3098,12 @@ export interface AppApi<E = never> {
 
     /** @deprecated Use `client.experimental.voice.session`. Removed in the next minor. */
     readonly session: ExperimentalVoiceSessionOperation<E>
+  }
+
+  /** @deprecated Use `client.experimental.server.speech`. Removed in the next minor. */
+  readonly "server.speech": {
+    /** @deprecated Use `client.experimental.server.speech.transcribe`. Removed in the next minor. */
+    readonly transcribe: ExperimentalServerSpeechTranscribeOperation<E>
   }
 
   /** @deprecated Use `client.experimental.migration`. Removed in the next minor. */
