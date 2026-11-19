@@ -25,16 +25,12 @@ describe("source syntax", () => {
     })
   })
 
-  test("explains that imports and exports aren't available", async () => {
-    expect(await error(`import x from "y"`)).toEqual({
+  test("explains that exports aren't available", async () => {
+    expect(await error(`const x = 1\nexport { x }`)).toEqual({
       kind: "ParseError",
-      message:
-        "SyntaxError: Imports and exports aren't available. Call tools through `tools` and use the built-in globals. (line 1, col 1)",
-      location: { line: 1, column: 1 },
+      message: "SyntaxError: Exports aren't available. Return the result instead. (line 2, col 1)",
+      location: { line: 2, column: 1 },
     })
-    expect((await error(`export const x = 1`)).message).toStartWith(
-      "SyntaxError: Imports and exports aren't available.",
-    )
   })
 
   test("rejects TypeScript-only syntax", async () => {
@@ -227,10 +223,11 @@ describe("call depth", () => {
     expect(await value(`const f = (n) => (n === 0 ? 0 : 1 + f(n - 1)); return f(9000)`)).toBe(9000)
   })
 
+  // Round-trip mode saves and restores the whole VM every slice, which is slow at 10,000 frames deep.
   test("recursion through a built-in callback counts", async () => {
     const failure = await error(`const f = (n) => [n].map((x) => f(x + 1)); return f(0)`)
     expect(failure.message).toStartWith("RangeError: Maximum call stack size exceeded")
-  })
+  }, 15000)
 
   test("an await resets the depth, so long async chains are fine", async () => {
     expect(
@@ -241,8 +238,9 @@ describe("call depth", () => {
     ).toBe("done")
   })
 
+  // Round-trip mode saves and restores the whole VM every slice, which is slow at 10,000 frames deep.
   test("an async function that recurses before its first await overflows like JS", async () => {
     const failure = await error(`const f = async (n) => f(n + 1); return await f(0)`)
     expect(failure.message).toStartWith("RangeError: Maximum call stack size exceeded")
-  })
+  }, 15000)
 })

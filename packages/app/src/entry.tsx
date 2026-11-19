@@ -49,7 +49,8 @@ const clearAuthToken = () => {
   history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : "") + location.hash)
 }
 
-const web = createWebPlatform(pkg.version)
+// package.json carries the last stable version on every channel, so the server's build passes its own release.
+const web = createWebPlatform(import.meta.env.VITE_OPENCODE_VERSION ?? pkg.version)
 
 // Fork (opencode-lm): no service worker. Upstream's precache kept serving a stale app bundle
 // against the upgraded server (stale API paths → "UnsupportedContentType" / failed prompts).
