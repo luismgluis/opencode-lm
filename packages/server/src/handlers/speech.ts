@@ -3,11 +3,17 @@ import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 
-// Fork (opencode-lm): dictation is a local whisper.cpp server (see references/voice-transcription-stt.md in
-// the fork's dev skill). Keeping the endpoint configurable means a broken or moved service is an env change,
-// not a rebuild.
-const url = () => process.env.OPENCODE_STT_URL ?? "http://100.64.0.25:8081/inference"
+// Fork (opencode-lm): dictation is an OpenAI-compatible transcription service on the tailnet (see
+// references/voice-transcription-stt.md in the fork's dev skill). Every knob is an env var so pointing at
+// another service is a config change plus a restart, never a rebuild:
+//   OPENCODE_STT_URL        OpenAI-compatible /v1/audio/transcriptions endpoint
+//   OPENCODE_STT_LANGUAGE   default spoken language when the request does not carry one
+//   OPENCODE_STT_MODEL      optional `model` form field, for services that require one
+//   OPENCODE_STT_API_KEY    optional bearer token for the service
+//   OPENCODE_STT_TIMEOUT_MS request deadline
+const url = () => process.env.OPENCODE_STT_URL ?? "http://100.64.0.22:47800/v1/audio/transcriptions"
 const timeout = () => Number(process.env.OPENCODE_STT_TIMEOUT_MS ?? 30_000)
+const language = (requested: string | undefined) => requested ?? process.env.OPENCODE_STT_LANGUAGE
 const MAX_BYTES = 25 * 1024 * 1024
 
 export const SpeechHandler = HttpApiBuilder.group(Api, "server.speech", (handlers) =>
@@ -25,10 +31,20 @@ export const SpeechHandler = HttpApiBuilder.group(Api, "server.speech", (handler
       // recorder's own container rather than always naming the payload .webm.
       form.set("file", new File([ctx.payload], `speech${extension(ctx.request.headers["content-type"])}`))
       form.set("response_format", "json")
-      if (ctx.query.language) form.set("language", ctx.query.language)
+      const spoken = language(ctx.query.language)
+      if (spoken) form.set("language", spoken)
+      const model = process.env.OPENCODE_STT_MODEL
+      if (model) form.set("model", model)
 
+      const apiKey = process.env.OPENCODE_STT_API_KEY
       const response = yield* Effect.tryPromise({
-        try: (signal) => fetch(service, { method: "POST", body: form, signal }),
+        try: (signal) =>
+          fetch(service, {
+            method: "POST",
+            body: form,
+            headers: apiKey ? { authorization: `Bearer ${apiKey}` } : undefined,
+            signal,
+          }),
         catch: (cause) =>
           new ServiceUnavailableError({
             message: `Speech service unreachable at ${service}: ${message(cause)}`,

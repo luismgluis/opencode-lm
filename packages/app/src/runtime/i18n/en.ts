@@ -1541,6 +1541,13 @@ export const dict = {
   "quickReply.labelPlaceholder": "e.g. Fix this bug",
   "quickReply.message": "Message",
   "quickReply.messagePlaceholder": "e.g. Find the bug in this file and fix it",
+  // Fork (opencode-lm): composer dictation (speech-to-text).
+  "composer.dictation.start": "Dictate",
+  "composer.dictation.stop": "Stop dictation",
+  "composer.dictation.transcribing": "Transcribing…",
+  "composer.dictation.error.microphone": "Microphone access is required to dictate.",
+  "composer.dictation.error.unsupported": "This browser cannot record audio.",
+  "composer.dictation.error.failed": "Couldn’t transcribe the audio.",
 }
 
 export default dict

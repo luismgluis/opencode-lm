@@ -1,0 +1,21 @@
+[data-action="composer-dictation"][data-recording] {
+  color: var(--v2-state-fg-danger);
+  animation: composer-dictation-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes composer-dictation-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-action="composer-dictation"][data-recording] {
+    animation: none;
+  }
+}
