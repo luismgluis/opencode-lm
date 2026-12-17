@@ -97,10 +97,10 @@ export function AuthRoutes(): Hono {
 
     const session = upstreamSession(c.req.header("host"))
     if (!session) return c.json({ error: "Server password is not configured" }, 500)
-    createSession(user.id, session.value, ServerAuth.SESSION_TTL_SECONDS)
+    createSession(user.id, session.value, ServerAuth.SESSION_COOKIE_SECONDS)
     c.header(
       "Set-Cookie",
-      `${session.name}=${session.value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${ServerAuth.SESSION_TTL_SECONDS}`,
+      `${session.name}=${session.value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${ServerAuth.SESSION_COOKIE_SECONDS}`,
     )
 
     return c.json({
@@ -149,11 +149,11 @@ export function AuthRoutes(): Hono {
 
     const session = upstreamSession(c.req.header("host"))
     if (!session) return c.json({ error: "Server password is not configured" }, 500)
-    createSession(id, session.value, ServerAuth.SESSION_TTL_SECONDS)
+    createSession(id, session.value, ServerAuth.SESSION_COOKIE_SECONDS)
     const token = session.value
     c.header(
       "Set-Cookie",
-      `${session.name}=${session.value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${ServerAuth.SESSION_TTL_SECONDS}`,
+      `${session.name}=${session.value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${ServerAuth.SESSION_COOKIE_SECONDS}`,
     )
 
     return c.json({ user: { id, username, role }, token }, 201)
