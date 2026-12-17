@@ -24,6 +24,15 @@ function recorderMime() {
   return MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type))
 }
 
+function containerOf(type: string) {
+  if (type.includes("mp4")) return "mp4"
+  if (type.includes("ogg")) return "ogg"
+  if (type.includes("wav")) return "wav"
+  if (type.includes("mpeg")) return "mp3"
+
+  return "webm"
+}
+
 export function ComposerEditorDictation(props: { disabled?: boolean; onText: (text: string) => void }) {
   const i18n = useI18n()
   const [state, setState] = createSignal<DictationState>(INITIAL_DICTATION_STATE)
@@ -54,7 +63,9 @@ export function ComposerEditorDictation(props: { disabled?: boolean; onText: (te
     try {
       const response = await fetch("/api/experimental/speech/transcribe", {
         method: "POST",
-        headers: { "Content-Type": blob.type || "audio/webm" },
+        // The route takes a raw octet stream; the container travels in x-audio-format so the service
+        // names the file correctly.
+        headers: { "Content-Type": "application/octet-stream", "X-Audio-Format": containerOf(blob.type) },
         body: blob,
       })
 

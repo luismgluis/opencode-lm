@@ -20,16 +20,18 @@ export const SpeechHandler = HttpApiBuilder.group(Api, "server.speech", (handler
   handlers.handle(
     "speech.transcribe",
     Effect.fn("server.speech.transcribe")(function* (ctx) {
-      if (ctx.payload.byteLength === 0) return yield* new InvalidRequestError({ message: "The request body is empty." })
-      if (ctx.payload.byteLength > MAX_BYTES)
+      const audio = ctx.payload instanceof Uint8Array ? ctx.payload : Uint8Array.from(ctx.payload)
+      if (audio.byteLength === 0) return yield* new InvalidRequestError({ message: "The request body is empty." })
+      if (audio.byteLength > MAX_BYTES)
         return yield* new InvalidRequestError({ message: `Audio exceeds the ${MAX_BYTES} byte limit.` })
 
       const service = url()
       const deadline = timeout()
       const form = new FormData()
-      // whisper-server shells out to ffmpeg and picks the demuxer from the extension, so follow the
-      // recorder's own container rather than always naming the payload .webm.
-      form.set("file", new File([ctx.payload], `speech${extension(ctx.request.headers["content-type"])}`))
+      // The endpoint takes a raw octet stream, so the recorder names its container in x-audio-format (webm,
+      // mp4, ogg, wav, mp3). whisper-server shells out to ffmpeg and picks the demuxer from the extension.
+      const format = ctx.request.headers["x-audio-format"] ?? extension(ctx.request.headers["content-type"])
+      form.set("file", new File([new Uint8Array(audio)], `speech.${format}`))
       form.set("response_format", "json")
       const spoken = language(ctx.query.language)
       if (spoken) form.set("language", spoken)
@@ -51,7 +53,7 @@ export const SpeechHandler = HttpApiBuilder.group(Api, "server.speech", (handler
             service: "speech",
           }),
       }).pipe(
-        Effect.timeout(`${deadline} millis`),
+        Effect.timeoutOption(`${deadline} millis`),
         Effect.flatMap(
           Option.match({
             onSome: Effect.succeed,
@@ -87,11 +89,11 @@ export const SpeechHandler = HttpApiBuilder.group(Api, "server.speech", (handler
 )
 
 function extension(contentType: string | undefined) {
-  if (contentType?.includes("mp4")) return ".mp4"
-  if (contentType?.includes("ogg")) return ".ogg"
-  if (contentType?.includes("wav")) return ".wav"
-  if (contentType?.includes("mpeg")) return ".mp3"
-  return ".webm"
+  if (contentType?.includes("mp4")) return "mp4"
+  if (contentType?.includes("ogg")) return "ogg"
+  if (contentType?.includes("wav")) return "wav"
+  if (contentType?.includes("mpeg")) return "mp3"
+  return "webm"
 }
 
 function message(cause: unknown) {
