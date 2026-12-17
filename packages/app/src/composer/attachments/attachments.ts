@@ -141,6 +141,32 @@ export function createComposerAttachments(
     if (path) addPath(target, { filename: file.name, mime, path })
   }
 
+  // Adds one file and resolves once its upload settled and its part sits in the prompt, so dictation can submit
+  // right after without racing the upload.
+  const attachFile = async (file: File, target = capture()) => {
+    if (!target) return false
+    const mime = await attachmentMime(file)
+    const destination = input.destination()
+
+    if (native(mime, destination.input) && file.size <= MAX_INLINE_BYTES) return addInline(file, mime, target, false)
+    const sourcePath = input.getPathForFile?.(file) || undefined
+
+    if (destination.local && sourcePath) return addPath(target, { filename: file.name, mime, path: sourcePath })
+    const path = await uploads
+      .track(
+        { id: uuid(), scope: scopeOf(target.prompt), filename: file.name, mime, size: file.size },
+        (report, signal) => destination.upload(file, report, signal),
+      )
+      .catch((error) => {
+        input.onUploadError(error)
+
+        return undefined
+      })
+
+    if (path) return addPath(target, { filename: file.name, mime, path })
+    return false
+  }
+
   // Callers start this without awaiting it, so a failure (for example a blob write on a full disk)
   // is reported through onError instead of escaping as an unhandled rejection.
   const addAttachments = (files: File[], target = capture(), clipboard = false) =>
@@ -247,6 +273,7 @@ export function createComposerAttachments(
 
   return {
     addAttachments,
+    attachFile,
     handlePaste,
     handleDrop,
     /** Uploads still in flight for this composer; sending waits for them. */

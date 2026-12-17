@@ -810,6 +810,10 @@ export function createComposerEditor(input: {
       void attachments.addAttachments(files)
       restoreFocus()
     },
+    async attachFile(file: File) {
+      if (!attachments) return false
+      return await attachments.attachFile(file)
+    },
     setQuery(value: string) {
       dispatch({ type: "popover.query", value })
     },

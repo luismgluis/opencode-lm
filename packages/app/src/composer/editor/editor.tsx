@@ -468,7 +468,11 @@ export function ComposerEditor(props: ComposerEditorProps) {
               />
               <ComposerEditorDictation
                 disabled={view.draftOnly || mode() === "shell"}
-                onText={(text) => insertDictatedText(editor, text)}
+                onAudio={async (file) => {
+                  if (!(await props.controller.attachFile(file))) return false
+                  props.controller.submit()
+                  return true
+                }}
               />
             </div>
           </Show>
@@ -1721,36 +1725,6 @@ function ComposerEditorTouchBar(props: { controller: ComposerEditorModel; docked
       </Show>
     </div>
   )
-}
-
-function insertDictatedText(target: HTMLDivElement | undefined, text: string) {
-  if (!target) return
-
-  target.focus()
-
-  const selection = window.getSelection()
-
-  if (selection && (!selection.rangeCount || !selection.anchorNode || !target.contains(selection.anchorNode))) {
-    const end = document.createRange()
-    end.selectNodeContents(target)
-    end.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(end)
-  }
-
-  if (typeof document.execCommand === "function" && document.execCommand("insertText", false, text)) return
-
-  if (!selection?.rangeCount) return
-
-  const range = selection.getRangeAt(0)
-  range.deleteContents()
-  const node = document.createTextNode(text)
-  range.insertNode(node)
-  range.setStartAfter(node)
-  range.collapse(true)
-  selection.removeAllRanges()
-  selection.addRange(range)
-  target.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }))
 }
 
 function ComposerSuggestionIcon(props: { item: ComposerSuggestion }) {

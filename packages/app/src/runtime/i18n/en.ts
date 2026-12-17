@@ -1544,10 +1544,10 @@ export const dict = {
   // Fork (opencode-lm): composer dictation (speech-to-text).
   "composer.dictation.start": "Dictate",
   "composer.dictation.stop": "Stop dictation",
-  "composer.dictation.transcribing": "Transcribing…",
+  "composer.dictation.transcribing": "Sending audio…",
   "composer.dictation.error.microphone": "Microphone access is required to dictate.",
   "composer.dictation.error.unsupported": "This browser cannot record audio.",
-  "composer.dictation.error.failed": "Couldn’t transcribe the audio.",
+  "composer.dictation.error.failed": "Couldn’t send the audio.",
 }
 
 export default dict

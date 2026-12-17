@@ -14,8 +14,9 @@ import {
 } from "./dictation-machine"
 import "./dictation.css"
 
-// Fork (opencode-lm): composer dictation. Records with MediaRecorder and posts the clip to the fork's
-// transcription route, which forwards to the configured OpenAI-compatible STT service.
+// Fork (opencode-lm): composer dictation. Records with MediaRecorder and sends the clip as a message
+// attachment; the server transcribes it before admitting the prompt, so the audio and its text land in the
+// same user message and the agent starts on the recognized instruction.
 const MIME_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
 
 function recorderMime() {
@@ -33,7 +34,7 @@ function containerOf(type: string) {
   return "webm"
 }
 
-export function ComposerEditorDictation(props: { disabled?: boolean; onText: (text: string) => void }) {
+export function ComposerEditorDictation(props: { disabled?: boolean; onAudio: (file: File) => Promise<boolean> | boolean }) {
   const i18n = useI18n()
   const [state, setState] = createSignal<DictationState>(INITIAL_DICTATION_STATE)
   let recorder: MediaRecorder | undefined
@@ -59,26 +60,14 @@ export function ComposerEditorDictation(props: { disabled?: boolean; onText: (te
     showToast({ description: i18n.t(key), variant: "error" })
   }
 
-  const transcribe = async (blob: Blob) => {
+  const send = async (blob: Blob) => {
+    const format = containerOf(blob.type)
+    const file = new File([blob], `dictation.${format}`, { type: blob.type || `audio/${format}` })
+
     try {
-      const response = await fetch("/api/experimental/speech/transcribe", {
-        method: "POST",
-        // The route takes a raw octet stream; the container travels in x-audio-format so the service
-        // names the file correctly.
-        headers: { "Content-Type": "application/octet-stream", "X-Audio-Format": containerOf(blob.type) },
-        body: blob,
-      })
+      const sent = await props.onAudio(file)
 
-      if (!response.ok) {
-        fail("composer.dictation.error.failed")
-
-        return
-      }
-
-      const body = (await response.json()) as { data?: { text?: string } }
-      const text = body.data?.text?.trim()
-
-      if (text) props.onText(text)
+      if (sent === false) fail("composer.dictation.error.failed")
     } catch {
       fail("composer.dictation.error.failed")
     } finally {
@@ -123,7 +112,7 @@ export function ComposerEditorDictation(props: { disabled?: boolean; onText: (te
         return
       }
 
-      void transcribe(blob)
+      void send(blob)
     }
     recorder.start()
     dispatch({ type: "record.granted" })

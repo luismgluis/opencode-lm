@@ -35,6 +35,7 @@ import {
 } from "@opencode/protocol/errors"
 import { AbsolutePath } from "@opencode/core/schema"
 import { locationErrors } from "../location"
+import { formatOf, transcribe } from "../speech"
 import { failedMessageDecode, failedSnapshot, missingMessage, missingSession, skillLoadFailed } from "./session-error"
 
 const promptErrors = {
@@ -44,6 +45,58 @@ const promptErrors = {
     new InvalidRequestError({ message: `Skill not found: ${error.skill}`, field: "skills" }),
   "Skill.LoadError": skillLoadFailed,
 }
+
+type AudioAttachment = { path: string; mime?: string; name?: string }
+
+function audioAttachments(metadata: Record<string, unknown> | undefined): AudioAttachment[] {
+  const list = metadata?.attachments
+  if (!Array.isArray(list)) return []
+  return list.flatMap((item): AudioAttachment[] => {
+    if (!item || typeof item !== "object") return []
+    const record = item as Record<string, unknown>
+    if (typeof record.path !== "string" || !record.path) return []
+    if (typeof record.mime !== "string" || !record.mime.startsWith("audio/")) return []
+    return [{ path: record.path, mime: record.mime, name: typeof record.name === "string" ? record.name : undefined }]
+  })
+}
+
+// Fork (opencode-lm): a prompt that carries a recorded clip is transcribed before admission, so the message the
+// agent receives reads as the recognized text while the user bubble keeps the audio reference card.
+const prepareDictation = Effect.fnUntraced(function* (
+  text: string,
+  metadata: Record<string, unknown> | undefined,
+) {
+  const audio = audioAttachments(metadata)
+  if (audio.length === 0) return { text, metadata }
+  const transcripts = yield* Effect.forEach(audio, (attachment) =>
+    Effect.tryPromise({
+      try: async () => new Uint8Array(await Bun.file(attachment.path).arrayBuffer()),
+      catch: (cause) =>
+        new InvalidRequestError({
+          message: `Could not read audio attachment ${attachment.name ?? attachment.path}: ${cause instanceof Error ? cause.message : String(cause)}`,
+        }),
+    }).pipe(
+      Effect.flatMap((bytes) => transcribe(bytes, formatOf(attachment.mime, attachment.name ?? attachment.path))),
+      Effect.mapError((error) => new InvalidRequestError({ message: error.message })),
+    ),
+  )
+  const transcript = transcripts
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .join("\n")
+  if (!transcript) return { text, metadata }
+  const references = new Set(audio.map((item) => `Attached file: \`${item.path}\``))
+  const typed = text
+    .split("\n")
+    .filter((line) => !references.has(line.trim()))
+    .join("\n")
+    .trim()
+  const displayText = typeof metadata?.displayText === "string" ? metadata.displayText : undefined
+  return {
+    text: [typed, transcript].filter(Boolean).join("\n"),
+    metadata: { ...metadata, displayText: displayText?.trim() ? displayText : transcript },
+  }
+})
 
 function missingForm(id: Form.ID) {
   return new FormNotFoundError({ id, message: `Form not found: ${id}` })
@@ -350,16 +403,17 @@ export const SessionHandler = HttpApiBuilder.group(Api, "server.session", (handl
       .handle(
         "session.prompt",
         Effect.fnUntraced(function* (ctx) {
+          const prepared = yield* prepareDictation(ctx.payload.text, ctx.payload.metadata)
           return {
             data: yield* session
               .prompt({
                 sessionID: ctx.params.sessionID,
                 id: ctx.payload.id,
-                text: ctx.payload.text,
+                text: prepared.text,
                 files: ctx.payload.files,
                 agents: ctx.payload.agents,
                 skills: ctx.payload.skills,
-                metadata: ctx.payload.metadata,
+                metadata: prepared.metadata,
                 delivery: ctx.payload.delivery,
                 resume: ctx.payload.resume,
               })
